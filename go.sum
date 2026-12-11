@@ -226,8 +226,8 @@ github.com/prometheus/procfs v0.22.0/go.mod h1:CvmFr/GVhIjIvWJZW3tgkODBQMRIf0EyW
 github.com/rogpeppe/go-internal v1.14.1 h1:UQB4HGPB6osV0SQTLymcB4TgvyWu6ZyliaW0tI/otEQ=
 github.com/rogpeppe/go-internal v1.14.1/go.mod h1:MaRKkUm5W0goXpeCfT7UZI6fk/L7L7so1lCWt35ZSgc=
 github.com/russross/blackfriday/v2 v2.1.0/go.mod h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=
-github.com/sdcio/config-server v0.0.62 h1:FiprhnJhq2YdYrZCOTaszH09pAYHsWt8hFbaEEWWXQs=
-github.com/sdcio/config-server v0.0.62/go.mod h1:sY/HNuSRc/dCgl57HnJvrrdA4iCn8afCAEXYq2mM/h8=
+github.com/sdcio/config-server v0.0.63 h1:3+UHVhMVLx2cyVyZdtl/OI/zMUiMTwni0WZN2MWgv64=
+github.com/sdcio/config-server v0.0.63/go.mod h1:sY/HNuSRc/dCgl57HnJvrrdA4iCn8afCAEXYq2mM/h8=
 github.com/sdcio/data-server v0.0.75 h1:vXgf2HsnBI9sfNXQ5b27l92eSIEy2TgmelUrLQQj9Hs=
 github.com/sdcio/data-server v0.0.75/go.mod h1:yc+ErRsvg+T199PFZ8HGK9FH6tYxp2jgFT+ShmSGahw=
 github.com/sdcio/logger v0.0.3 h1:IFUbObObGry+S8lHGwOQKKRxJSuOphgRU/hxVhOdMOM=
