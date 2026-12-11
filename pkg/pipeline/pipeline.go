@@ -77,11 +77,25 @@ func (p *Pipeline) Run(ctx context.Context, outputChan chan<- *PipelineResult) {
 		isFIFO = (fi.Mode() & os.ModeNamedPipe) != 0
 	}
 
-	fw := utils.NewFileWrapper(p.filename)
-	fileRC, err := fw.ReadCloser(ctx)
+	var fileRC io.ReadCloser
+	var err error
+	if isFIFO {
+		// Open read-write so writers closing between steps do not trigger EOF
+		// or lose messages across a close/reopen window.
+		fileRC, err = os.OpenFile(p.filename, os.O_RDWR, 0)
+	} else {
+		fw := utils.NewFileWrapper(p.filename)
+		fileRC, err = fw.ReadCloser(ctx)
+	}
 	if err != nil {
 		outputChan <- NewPipelineResultError(rpc.NullRpcId(), true, true, "", rpc.ErrCodeServerError, err)
 		return
+	}
+	if isFIFO {
+		stopWatch := context.AfterFunc(ctx, func() {
+			_ = fileRC.Close()
+		})
+		defer stopWatch()
 	}
 
 	cmdReg := commandregistry.GetCommandRegistry()
@@ -127,17 +141,6 @@ func (p *Pipeline) Run(ctx context.Context, outputChan chan<- *PipelineResult) {
 		}
 	}
 
-	reopenFIFO := func() bool {
-		_ = fileRC.Close()
-		var openErr error
-		fileRC, openErr = fw.ReadCloser(ctx)
-		if openErr != nil {
-			outputChan <- NewPipelineResultError(rpc.NullRpcId(), true, true, "", rpc.ErrCodeServerError, openErr)
-			return false
-		}
-		return true
-	}
-
 	jd := json.NewDecoder(fileRC)
 	step := 1
 	for {
@@ -151,14 +154,12 @@ func (p *Pipeline) Run(ctx context.Context, outputChan chan<- *PipelineResult) {
 
 		var rawStep json.RawMessage
 		if err := jd.Decode(&rawStep); err != nil {
+			if ctx.Err() != nil {
+				_ = fileRC.Close()
+				outputChan <- NewPipelineResultError(rpc.NullRpcId(), true, true, "", rpc.ErrCodeServerError, ctx.Err())
+				return
+			}
 			if errors.Is(err, io.EOF) {
-				if isFIFO {
-					if !reopenFIFO() {
-						return
-					}
-					jd = json.NewDecoder(fileRC)
-					continue
-				}
 				if closeErr := fileRC.Close(); closeErr != nil {
 					outputChan <- NewPipelineResultError(rpc.NullRpcId(), true, true, "", rpc.ErrCodeServerError, closeErr)
 					return
@@ -168,9 +169,6 @@ func (p *Pipeline) Run(ctx context.Context, outputChan chan<- *PipelineResult) {
 			fmt.Fprintf(os.Stderr, "step %d parse error: %v\n", step, err)
 			outputChan <- NewPipelineResultError(rpc.NullRpcId(), true, !isFIFO, "", rpc.ErrCodeParseError, err)
 			if isFIFO {
-				if !reopenFIFO() {
-					return
-				}
 				jd = json.NewDecoder(fileRC)
 				continue
 			}
